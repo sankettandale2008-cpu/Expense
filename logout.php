@@ -1,6 +1,10 @@
+
 <?php
-	session_start();
-	session_destroy();
-	header("Location: login.html");
-	exit();
+session_start();
+
+$_SESSION = [];
+session_destroy();
+
+header("Location: login.html");
+exit();
 ?>

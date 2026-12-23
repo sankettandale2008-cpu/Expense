@@ -1,30 +1,69 @@
 <?php
+	session_start();
 
 	$conn=mysqli_connect("localhost","root","","expense_db");
 
+	$message="";
+	$type="";
+
 	if(isset($_POST['change']))
 	{
-		$user=$_POST['user'];
+		$email=$_POST['email'];
+		$mobile=$_POST['mobile'];
 		$password=$_POST['password'];
+		$cpassword=$_POST['cpassword'];
 
-		mysqli_query($conn,"UPDATE user
-		SET password='$password'
-		WHERE email='$user'
-		OR mobile='$user'");
+		if($password!=$cpassword)
+		{
+			$message="Passwords do not match!";
+			$type="error";
+		}
+		else if(strlen($password)<8)
+		{
+			$message="Password must contain at least 8 characters!";
+			$type="error";
+		}
+		else
+		{
+			$stmt=mysqli_prepare($conn,"SELECT id FROM user WHERE email=? AND mobile=?");
+			mysqli_stmt_bind_param($stmt,"ss",$email,$mobile);
+			mysqli_stmt_execute($stmt);
+			$result=mysqli_stmt_get_result($stmt);
 
-		echo "<script>
-		alert('Password Changed Successfully');
-		window.location='login.html';
-		</script>";
+			if(mysqli_num_rows($result)>0)
+			{
+				$user=mysqli_fetch_assoc($result);
+				$id=$user['id'];
+				$hash=password_hash($password,PASSWORD_DEFAULT);
+
+				$stmt=mysqli_prepare($conn,"UPDATE user SET password=? WHERE id=?");
+				mysqli_stmt_bind_param($stmt,"si",$hash,$id);
+
+				if(mysqli_stmt_execute($stmt))
+				{
+					$message="Password changed successfully!";
+					$type="success";
+				}
+				else
+				{
+					$message="Unable to change password.";
+					$type="error";
+				}
+			}
+			else
+			{
+				$message="Email and mobile number do not match!";
+				$type="error";
+			}
+		}
 	}
-
 ?>
 
 <html>
 	<head>
 		<title>Change Password</title>
-		<style>
 
+		<style>
 			*{
 				margin:0;
 				padding:0;
@@ -33,132 +72,140 @@
 			}
 
 			body{
-				background:linear-gradient(135deg,#0f4c81,#00c6ff);
+				min-height:100vh;
+				background:linear-gradient(135deg,#0f4c81,#5265f5,#8057e8);
 				display:flex;
 				justify-content:center;
 				align-items:center;
-				min-height:100vh;
+				padding:20px;
 			}
 
 			.container{
-				width:400px;
-				background:#fff;
-				padding:30px;
+				width:100%;
+				max-width:420px;
+				background:white;
+				padding:35px;
 				border-radius:20px;
-				box-shadow:0 15px 35px rgba(0,0,0,.25);
-				animation:fadeInUp .6s ease-out;
-			}
-
-			@keyframes fadeInUp{
-
-				from{
-					opacity:0;
-					transform:translateY(30px);
-				}
-
-				to{
-					opacity:1;
-					transform:translateY(0);
-				}
-
+				box-shadow:0 15px 40px rgba(0,0,0,.2);
 			}
 
 			h2{
-				background:#0d6efd;
-				color:#fff;
 				text-align:center;
-				padding:15px;
-				border-radius:12px;
+				color:#17233b;
+				margin-bottom:10px;
+			}
+
+			p{
+				text-align:center;
+				color:#8490a5;
+				font-size:13px;
 				margin-bottom:25px;
-				font-size:28px;
-				animation:fadeIn .8s ease;
 			}
 
-			@keyframes fadeIn{
-
-				from{
-					opacity:0;
-				}
-
-				to{
-					opacity:1;
-				}
-
+			label{
+				display:block;
+				margin:15px 0 7px;
+				font-size:13px;
+				font-weight:bold;
+				color:#344054;
 			}
 
-			input[type="text"],
-			input[type="password"]{
+			input{
 				width:100%;
-				padding:12px;
-				border:1px solid #ccc;
+				padding:13px;
+				border:1px solid #dce3ef;
 				border-radius:10px;
-				font-size:16px;
 				outline:none;
-				transition:all .3s ease;
 			}
 
-			input[type="text"]:focus,
-			input[type="password"]:focus{
-				border-color:#0d6efd;
-				box-shadow:0 8px 18px rgba(13,110,253,.2);
-				transform:translateY(-2px);
+			input:focus{
+				border-color:#5265f5;
+				box-shadow:0 0 0 3px #5265f520;
 			}
 
-			input[type="submit"]{
+			button{
 				width:100%;
-				margin-top:10px;
-				padding:12px;
-				background:#198754;
-				color:#fff;
+				padding:13px;
+				margin-top:22px;
 				border:none;
 				border-radius:10px;
-				font-size:18px;
+				background:linear-gradient(135deg,#5265f5,#8057e8);
+				color:white;
 				font-weight:bold;
 				cursor:pointer;
-				transition:all .3s ease;
 			}
 
-			input[type="submit"]:hover{
-				background:#157347;
-				transform:translateY(-3px);
-				box-shadow:0 10px 20px rgba(0,0,0,.25);
+			button:hover{
+				opacity:.9;
 			}
 
-			input[type="submit"]:active{
-				transform:scale(.98);
+			.message{
+				padding:12px;
+				margin-bottom:15px;
+				border-radius:8px;
+				text-align:center;
+				font-size:13px;
 			}
 
+			.error{
+				background:#ffe8e8;
+				color:#c62828;
+			}
+
+			.success{
+				background:#e5f8ed;
+				color:#16804a;
+			}
+
+			a{
+				display:block;
+				text-align:center;
+				margin-top:20px;
+				color:#5265f5;
+				text-decoration:none;
+				font-size:13px;
+			}
+
+			@media(max-width:450px){
+				.container{padding:25px}
+			}
 		</style>
 	</head>
 
-		<body>
+	<body>
 
-			<div class="container">
+		<div class="container">
 
-			<h2>Change Password</h2>
+				<h2>🔐 Change Password</h2>
+				<p>Verify your details and create a new password.</p>
 
-			<form method="POST">
+				<?php if($message!=""){ ?>
+					<div class="message <?php echo $type; ?>">
+						<?php echo htmlspecialchars($message); ?>
+					</div>
+				<?php } ?>
 
-				<input type="text"
-				name="user"
-				placeholder="Enter Email or Mobile">
+				<form method="post">
 
-				<br><br>
+					<label>Email Address</label>
+					<input type="email" name="email" placeholder="Enter registered email" required>
 
-				<input type="password"
-				name="password"
-				placeholder="New Password">
+					<label>Mobile Number</label>
+					<input type="tel" name="mobile" placeholder="Enter registered mobile" required>
 
-				<br><br>
+					<label>New Password</label>
+					<input type="password" name="password" placeholder="Minimum 8 characters" minlength="8" required>
 
-				<input type="submit"
-				name="change"
-				value="Change Password">
+					<label>Confirm Password</label>
+					<input type="password" name="cpassword" placeholder="Confirm new password" minlength="8" required>
 
-			</form>
+					<button type="submit" name="change">Change Password</button>
 
-			</div>
+				</form>
 
-		</body>
+				<a href="login.html">← Back to Login</a>
 
+		</div>
+
+	</body>
 </html>

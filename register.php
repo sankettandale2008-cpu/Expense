@@ -1,31 +1,79 @@
+
 <?php
+$conn = mysqli_connect("localhost", "root", "", "expense_db");
 
-	$conn = mysqli_connect("localhost","root","","expense_db");
+if (!$conn) {
+    die("Database connection failed.");
+}
 
-	$fullname = $_POST['fullname'];
-	$email = $_POST['email'];
-	$mobile = $_POST['mobile'];
-	$username = $_POST['username'];
-	$password = $_POST['password'];
-
-	$check = mysqli_query($conn, "SELECT * FROM user WHERE email='$email'");
-
-if(mysqli_num_rows($check) > 0)
-{
-    echo "<script>
-    alert('Email already exists!');
-    window.location='register.html';
-    </script>";
+if ($_SERVER["REQUEST_METHOD"] != "POST") {
+    header("Location: register.html");
     exit();
 }
-	$sql = "INSERT INTO user(fullname,email,mobile,username,password)
-	VALUES('$fullname','$email','$mobile','$username','$password')";
 
-	mysqli_query($conn,$sql);
+$fullname = trim($_POST['fullname'] ?? '');
+$email    = trim($_POST['email'] ?? '');
+$mobile   = trim($_POST['mobile'] ?? '');
+$username = trim($_POST['username'] ?? '');
+$password = $_POST['password'] ?? '';
 
-	echo "<script>
-	alert('Registration Successful');
-	window.location='login.html';
-	</script>";
+if ($fullname == '' || $email == '' || $mobile == '' ||
+    $username == '' || $password == '') {
 
+    echo "<script>alert('Please fill in all fields.');
+    window.location='register.html';</script>";
+    exit();
+}
+
+if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    echo "<script>alert('Enter a valid email address.');
+    window.location='register.html';</script>";
+    exit();
+}
+
+// Check duplicate email
+$stmt = mysqli_prepare($conn, "SELECT id FROM user WHERE email = ?");
+mysqli_stmt_bind_param($stmt, "s", $email);
+mysqli_stmt_execute($stmt);
+$result = mysqli_stmt_get_result($stmt);
+
+if (mysqli_num_rows($result) > 0) {
+    echo "<script>alert('This email is already registered.');
+    window.location='register.html';</script>";
+    exit();
+}
+
+// Check duplicate username
+$stmt = mysqli_prepare($conn, "SELECT id FROM user WHERE username = ?");
+mysqli_stmt_bind_param($stmt, "s", $username);
+mysqli_stmt_execute($stmt);
+$result = mysqli_stmt_get_result($stmt);
+
+if (mysqli_num_rows($result) > 0) {
+    echo "<script>alert('This username is already registered.');
+    window.location='register.html';</script>";
+    exit();
+}
+
+// Insert user
+$hashed_password = password_hash($password, PASSWORD_DEFAULT);
+
+$stmt = mysqli_prepare($conn,
+    "INSERT INTO user (fullname, email, mobile, username, password)
+     VALUES (?, ?, ?, ?, ?)"
+);
+
+mysqli_stmt_bind_param($stmt, "sssss",
+    $fullname, $email, $mobile, $username, $hashed_password
+);
+
+if (mysqli_stmt_execute($stmt)) {
+    echo "<script>alert('Registration successful!');
+    window.location='login.html';</script>";
+} else {
+    echo "<script>alert('Registration failed. Please try again.');
+    window.location='register.html';</script>";
+}
+
+mysqli_close($conn);
 ?>
